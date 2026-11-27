@@ -3,41 +3,65 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>답한 사람만으로 날짜가 잡히는 약속 링크</title>
-<meta name="description" content="오랜만에 모이는 단톡방, '언제 돼?'에서 멈추지 않게. 링크 하나로 날짜를 모아요.">
-<meta property="og:title" content="올해 가기 전에 보자 💌">
-<meta property="og:description" content="링크 하나로 날짜 모으기. 답한 사람만으로도 약속이 잡혀요.">
+<title>이어갈래? · 12월 오픈 예정</title>
+<meta name="description" content="캘린더 캡처 한 번이면, 겹치는 날 3개를 찾아줘요. 12월 오픈 예정.">
+<meta property="og:title" content="올해 못 본 친구와의 인연, 더 이어갈래?">
+<meta property="og:description" content="캘린더 캡처 한 번이면, 겹치는 날 3개를 찾아줘요.">
+<link rel="icon" href="assets/mascot.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 
-<!-- ============================================================
-     ① GA4 측정 ID를 여기에 넣으세요 (예: G-AB12CD34EF)
-     비워 두면 추적 없이 동작하고, 이벤트는 브라우저 콘솔에만 찍혀요.
-     ============================================================ -->
-<script>window.GA_ID = "G-QC7KSZVDKN";</script>
-<!-- ============================================================
-     ② 서비스 이름이 정해지면 여기만 바꾸세요. 화면 전체에 반영돼요.
-     ============================================================ -->
-<script>window.BRAND = "";  /* 비워 두면 이름이 화면에 안 보여요 */</script>
-<!-- ============================================================
-     ③ 구글 폼 연결 (S5 알림 신청 · 한 줄 답변 저장용)
-     - action: 구글 폼 주소의 /viewform 을 /formResponse 로 바꾼 것
-     - entry: '미리 채워진 링크 받기'에서 확인한 entry.숫자
-     비워 두면 답변은 저장되지 않고 GA4 횟수만 남아요.
-     ============================================================ -->
+<!-- ① GA4 측정 ID (기존 ID 그대로 사용) -->
+<script>window.GA_ID = "G-F8Y2QCZ4FS";</script>
+
+<!-- ② 구글 폼 (이번 PoC용 "새 폼")
+     TODO: 새 폼을 만든 뒤 아래 값을 채우세요. 비워 두면(또는 TODO가 남아 있으면) 폼 전송은 건너뛰고 GA4 이벤트만 기록돼요.
+       - action: 새 폼 주소의 /viewform 을 /formResponse 로 바꾼 것
+       - entry : 폼 ⋮ → '미리 채워진 링크 받기' 에서 확인한 entry.숫자
+     (기존 폼의 entry ID는 재사용하지 마세요. 새 폼에서는 번호가 달라요.) -->
 <script>
 window.GOOGLE_FORM = {
-  action: "https://docs.google.com/forms/d/e/1FAIpQLSdGVyxayXMyThRqpOBXRE9SodY32ZhSQDVTivPjVQHFayg-Fw/formResponse",
+  action: "TODO_FORM_RESPONSE_URL",       // TODO: https://docs.google.com/forms/d/e/<새 폼 ID>/formResponse
   entry: {
-    who:     "entry.1116743613",   // 누구와
-    email:   "entry.572156503",    // 이메일
-    variant: "entry.1755402538",   // variant
-    feature: "entry.705299903",    // feature
-    source:  "entry.335612349"     // source
+    email:    "entry.TODO_EMAIL",         // TODO: 이메일
+    capture:  "entry.TODO_CAPTURE",       // TODO: 캡처 의향
+    variant:  "entry.TODO_VARIANT",       // TODO: variant (utm_content)
+    source:   "entry.TODO_SOURCE",        // TODO: utm_source
+    medium:   "entry.TODO_MEDIUM",        // TODO: utm_medium
+    campaign: "entry.TODO_CAMPAIGN"       // TODO: utm_campaign
   }
 };
 </script>
+
 <script>
-  if (window.GA_ID && !window.GA_ID.includes("XXXX")) {
+/* ---------- UTM: URL에서 읽어 sessionStorage에 저장 (URL에 없으면 저장값 유지) ---------- */
+(function(){
+  var KEYS = ["utm_source", "utm_medium", "utm_content", "utm_campaign"];
+  var q = new URLSearchParams(location.search), u = {};
+  KEYS.forEach(function(k){
+    var v = q.get(k), saved = "";
+    try { if (v) sessionStorage.setItem(k, v); saved = sessionStorage.getItem(k) || ""; } catch(e){}
+    u[k] = v || saved || "";
+  });
+  var vc = (u.utm_content || "").toLowerCase();
+  window.UTM = {
+    source:   u.utm_source   || "direct",
+    medium:   u.utm_medium   || "",
+    campaign: u.utm_campaign || "",
+    content:  u.utm_content  || "",
+    variant:  /^[abc]$/.test(vc) ? vc : "direct"
+  };
+  // utm_source=test → 개발자 트래픽(GA4에서 traffic_type=internal 로 필터)
+  window.UTM.traffic_type = window.UTM.source === "test" ? "internal" : "external";
+
+  window.COMMON = function(){
+    return {
+      variant: UTM.variant, utm_source: UTM.source, utm_medium: UTM.medium,
+      utm_content: UTM.content, utm_campaign: UTM.campaign, traffic_type: UTM.traffic_type
+    };
+  };
+
+  /* ---------- GA4: page_view는 config가 자동 전송 (utm 파라미터 포함) ---------- */
+  if (window.GA_ID) {
     var s = document.createElement("script");
     s.async = true;
     s.src = "https://www.googletagmanager.com/gtag/js?id=" + window.GA_ID;
@@ -45,290 +69,320 @@ window.GOOGLE_FORM = {
     window.dataLayer = window.dataLayer || [];
     window.gtag = function(){ dataLayer.push(arguments); };
     gtag("js", new Date());
-    gtag("config", window.GA_ID);
+    gtag("config", window.GA_ID, COMMON());
   }
+  window.track = function(name, extra){
+    var p = Object.assign(COMMON(), extra || {});
+    if (window.gtag) gtag("event", name, p);
+    console.log("[track]", name, p);
+  };
+})();
 </script>
 
 <style>
-  /* 디자인: 밤하늘 + 포스트잇 — 남보라 하늘 위에 불 켜진 메모들 */
   :root{
-    --bg:#262A66;
-    --ink:#2A2140; --sub:#4F4767; --line:#D9D2EE;
-    --brand:#B3303F; --card:#FFF6E8;
-    --butter:#FFE58A; --peach:#FFD3B8; --mint:#CDEBDD; --lav:#E3DDFB;
-    --pg:#FFF3E0; --pg-sub:#D5CFEF;
-    --shadow:0 1px 1px rgba(10,8,40,.3), 0 14px 22px -12px rgba(8,6,36,.8);
-    --tap:52px;
+    --primary:#7B5CD6; --ink:#3B2A6B; --bg:#F4EEFF; --card:#FFFFFF;
+    --muted:#6B5B95; --pink:#FF5FA2; --yellow:#FFE27A;
+    --line:1.5px solid var(--ink);
+    --shadow:3px 3px 0 var(--ink);
+    --h:49px;
+    --t-state:100ms ease-out; --t-sheet:200ms ease-out;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{background:var(--bg)}
-  html,body{color:var(--pg);font-family:Pretendard,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
-  body{display:flex;justify-content:center;min-height:100vh;background:transparent}
-  /* 하늘: 별 몇 개 + 아래쪽 따뜻한 노을빛 (화면에 고정) */
-  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-    background:
-      radial-gradient(1.6px 1.6px at 12% 7%, rgba(255,243,224,.95), transparent 60%),
-      radial-gradient(1.2px 1.2px at 30% 14%, rgba(255,243,224,.8), transparent 60%),
-      radial-gradient(1.8px 1.8px at 78% 6%, rgba(255,243,224,.95), transparent 60%),
-      radial-gradient(1.2px 1.2px at 90% 19%, rgba(255,243,224,.7), transparent 60%),
-      radial-gradient(1.4px 1.4px at 55% 4%, rgba(255,243,224,.85), transparent 60%),
-      radial-gradient(1.2px 1.2px at 6% 30%, rgba(255,243,224,.6), transparent 60%),
-      radial-gradient(1.4px 1.4px at 94% 38%, rgba(255,243,224,.6), transparent 60%),
-      radial-gradient(ellipse 120% 40% at 50% 112%, rgba(255,176,112,.45), rgba(255,176,112,0) 70%),
-      linear-gradient(180deg,#171B45 0%,#262A66 55%,#4B3272 100%)}
-  .app{width:100%;max-width:440px;min-height:100vh;padding:20px 20px 40px;position:relative}
-  .screen{display:none}
-  .screen.on{display:block;animation:fade .25s ease-out}
-  @keyframes fade{from{opacity:0}to{opacity:1}}
-  @media (prefers-reduced-motion:reduce){ .screen.on{animation:none} .btn{transition:none} }
+  body{background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,system-ui,sans-serif;font-size:15px;line-height:22px;letter-spacing:-.1px;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word;display:block}
+  body.lock{overflow:hidden}
+  .page{width:100%}
+  .band{width:100%;padding:48px 0}
+  .in{width:100%;max-width:430px;margin:0 auto;padding:0 20px}
+  .band-hero,.band-solution{background:#F4EEFF}
+  .band-empathy{background:#FFFFFF;border-top:var(--line);border-bottom:var(--line)}
+  .band-closing{background:#7B5CD6;border-top:var(--line);color:#fff;padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+  .band-closing h2,.band-closing .sub{color:#fff}
+  :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  img.px{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
 
-  :focus-visible{outline:3px solid #FFE58A;outline-offset:3px}
+  /* 상단: 로고 + 칩 */
+  .top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+  .logo{height:32px;width:auto;display:block}
+  .chip{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;background:var(--yellow);border:var(--line);font-size:12px;line-height:18px;font-weight:700}
 
-  .top{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:10px}
-  .logo{font-weight:800;font-size:18px;letter-spacing:-.02em;color:var(--pg)}
-  .logo span{color:#FFE58A}
-  .back{min-height:44px;border:1.5px solid rgba(255,243,224,.4);background:rgba(255,255,255,.1);border-radius:999px;font-size:15px;font-weight:600;color:var(--pg);cursor:pointer;padding:0 16px;font-family:inherit}
+  /* 마스코트 카드 */
+  .hero{position:relative;height:180px;margin-top:20px;background:var(--yellow);border:var(--line);overflow:hidden}
+  .hero .mascot{position:absolute;left:50%;bottom:10px;width:150px;height:auto;transform:translateX(-62%)}
+  .bubble{position:absolute;top:50%;transform:translateY(-50%);right:16px;background:#fff;border:var(--line);box-shadow:var(--shadow);padding:6px 12px;font-size:13px;line-height:20px;font-weight:700;white-space:nowrap}
+  .bubble::after{content:"";position:absolute;left:-7px;bottom:8px;width:10px;height:10px;background:#fff;border-left:var(--line);border-bottom:var(--line);transform:rotate(45deg)}
 
-  h1{font-size:clamp(26px,7.6vw,32px);line-height:1.38;font-weight:800;letter-spacing:-.035em;margin:24px 0 14px;color:var(--pg)}
-  h1 em{font-style:normal;color:#FFE58A}
-  h2{font-size:23px;line-height:1.42;font-weight:800;letter-spacing:-.03em;margin:20px 0 10px;color:var(--pg)}
-  .lead{font-size:16px;line-height:1.65;color:var(--pg-sub);max-width:34em}
+  h1,h2{font-size:22px;line-height:30px;font-weight:700;letter-spacing:-.3px}
+  h1{margin-top:24px}
+  /* 형광펜 하이라이트 (pink, 글자 아래쪽 절반) */
+  .hl{background:linear-gradient(transparent 38%,rgba(255,95,162,.5) 38%);color:inherit;padding:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .sub{margin-top:8px;color:var(--muted);font-weight:500}
 
-  /* S1 · 페인포인트: 색이 다른 포스트잇 5장 */
-  .pain-title{font-size:21px;margin:40px 0 4px}
-  .pains{list-style:none;display:grid;gap:14px;margin:16px 2px 0}
-  .pains li{padding:17px 18px;border-radius:4px;box-shadow:var(--shadow);font-size:16px;line-height:1.6;font-weight:500;color:var(--ink)}
-  .pains mark{background:none;color:inherit;font-weight:800;text-decoration:underline;text-decoration-color:var(--brand);text-decoration-thickness:3px;text-underline-offset:5px;text-decoration-skip-ink:none}
-  .pains li:nth-child(1){background:var(--butter);transform:rotate(-.8deg)}
-  .pains li:nth-child(2){background:var(--peach);transform:rotate(.7deg)}
-  .pains li:nth-child(3){background:var(--mint);transform:rotate(-.5deg)}
-  .pains li:nth-child(4){background:var(--lav);transform:rotate(.8deg)}
-  .pains li:nth-child(5){background:var(--card);transform:rotate(-.6deg)}
-  .closing{font-size:19px;line-height:1.55;font-weight:800;letter-spacing:-.025em;color:var(--pg);margin:36px 0 0;text-align:center}
+  .band .btn.cta{margin-top:24px}
+  .band-solution .btn.cta{margin-top:12px}
+  .hero-cta{margin-top:24px}
 
-  .btn{display:block;width:100%;min-height:var(--tap);border:0;border-radius:12px;padding:15px 18px;font-size:17px;font-weight:700;letter-spacing:-.01em;cursor:pointer;font-family:inherit;transition:transform .08s}
-  .btn:active{transform:scale(.98)}
-  .btn.primary{background:#FFE58A;color:var(--ink)}
-  .btn.ghost{background:transparent;color:var(--pg-sub);font-weight:600;font-size:15px;margin-top:8px}
-  .btn:disabled{opacity:.4;cursor:default}
-  /* 버튼 뒤에는 색을 깔지 않는다(하늘 그라데이션과 따로 놀지 않게). 뒤로 지나가는 카드만 살짝 흐리게 */
-  .sticky{position:sticky;bottom:0;isolation:isolate;margin:20px -20px 0;padding:14px 20px calc(16px + env(safe-area-inset-bottom))}
-  .sticky::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(to top,#000 55%,transparent);mask-image:linear-gradient(to top,#000 55%,transparent)}
+  /* 공감: 채팅 말풍선 카드 */
+  .chats{list-style:none;display:flex;flex-direction:column;align-items:flex-start;gap:16px;margin-top:20px}
+  .chats li{position:relative;padding:14px 16px;background:#F4EEFF;border:var(--line);box-shadow:var(--shadow);font-weight:500}
+  .chats li{width:fit-content;max-width:100%}
+  /* 2번째: 오른쪽에서 말 거는 말풍선 (꼬리도 오른쪽) */
+  .chats li{margin-left:16px}
+  .chats li:nth-child(2){align-self:flex-end;margin-left:0;margin-right:24px}
+  .chats li:nth-child(2)::after{left:auto;right:-7px;border-left:0;border-bottom:0;border-top:var(--line);border-right:var(--line)}
+  .chats li::after{content:"";position:absolute;left:-7px;top:16px;width:10px;height:10px;background:#F4EEFF;border-left:var(--line);border-bottom:var(--line);transform:rotate(45deg)}
 
-  /* S2 · 선택지 3개는 완전히 같은 모양 (색·크기·기울기·강조 동일, 높이도 항상 같게) */
-  .choices{display:grid;grid-auto-rows:1fr;gap:12px;margin-top:24px}
-  .choice{display:grid;grid-template-columns:48px 1fr;column-gap:14px;row-gap:8px;align-items:center;align-content:center;text-align:left;background:var(--card);border:1.5px solid transparent;border-radius:6px;padding:16px 18px;font-family:inherit;color:var(--ink);cursor:pointer;box-shadow:var(--shadow);transition:border-color .15s}
-  .choice:hover,.choice:active{border-color:#FFE58A}
-  .choice>span:last-child{display:contents}
-  .choice .ic{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:8px;background:var(--butter);font-size:26px}
-  .choice strong{font-size:17px;color:var(--ink)}
-  .choice small{grid-column:1 / -1;font-size:14.5px;color:var(--sub);line-height:1.55}
+  /* 해결: 폰 목업 캐러셀 (scroll-snap, 자동재생 없음) */
+  .carousel{--sw:min(68vw,264px);display:flex;margin:30px 0 0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .carousel::-webkit-scrollbar{display:none}
+  /* 핸드폰 아래쪽을 잘라서 배경으로 서서히 사라지게 */
+  .slide{flex:0 0 100%;display:flex;justify-content:center;align-items:flex-start;height:calc(var(--sw) * 2000 / 969 * .78);overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);scroll-snap-align:center;scroll-snap-stop:always}
+  .slide img{display:block;width:var(--sw);height:auto}
+  .dots{display:flex;justify-content:center;gap:0;margin-top:4px}
+  .dot{position:relative;width:14px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+  .dot::after{content:"";position:absolute;top:0;bottom:0;left:-4px;right:-4px}
+  .dot::before{content:"";width:8px;height:8px;border-radius:50%;background:rgba(59,42,107,.3);transition:background var(--t-state)}
+  .dot[aria-current=true]::before{background:#3B2A6B}
+  .cap{display:flex;align-items:center;gap:14px;min-height:56px;margin-top:8px;padding:10px 14px;background:var(--card);border:var(--line);font-weight:500}
+  .cap img{flex:none;width:28px;height:28px}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .note{flex:none;font-size:12px;line-height:18px;font-weight:400;color:var(--muted);white-space:nowrap}
 
-  label.f{display:block;font-size:15px;font-weight:700;margin:24px 0 8px}
-  input[type=text],input[type=email]{width:100%;min-height:var(--tap);border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:14px 15px;font-size:16px;font-family:inherit;color:var(--ink);outline:none}
-  input[type=text]:focus,input[type=email]:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(42,33,64,.18)}
+  .foot{margin-top:48px;text-align:center;font-size:12px;line-height:18px;color:rgba(255,255,255,.7)}
 
-  /* S3 · 준비 중 */
-  .soon{text-align:center;padding-top:26px}
-  .soon .big{font-size:56px}
-  .soon .lead{margin:0 auto}
-  .soon .lead b{color:#FFE58A}
-  .box{background:var(--card);border-radius:4px;padding:20px 18px;margin-top:24px;text-align:left;box-shadow:var(--shadow);color:var(--ink)}
-  .consent{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--sub);line-height:1.55;margin-top:14px}
-  .consent input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:var(--ink)}
-  .box .btn.primary{background:var(--ink);color:#fff}
-  .done{display:none;text-align:center;padding:22px 0 0;font-size:16px;line-height:1.65;color:var(--pg)}
-  .foot{font-size:13px;color:var(--pg-sub);text-align:center;margin-top:32px}
+  .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:var(--h);height:var(--h);padding:0 16px;background:var(--primary);color:#fff;border:var(--line);box-shadow:var(--shadow);font-family:inherit;font-size:15px;font-weight:700;line-height:22px;letter-spacing:-.1px;cursor:pointer;transition:transform var(--t-state),box-shadow var(--t-state)}
+  .btn:active{box-shadow:none;transform:translate(3px,3px)}
+  .btn.light{background:#fff;color:var(--ink)}
+  .btn:disabled{opacity:.5;cursor:default}
+
+  /* 바텀시트 */
+  .scrim{position:fixed;inset:0;background:var(--ink);opacity:0;visibility:hidden;transition:opacity var(--t-sheet),visibility 0s linear var(--t-sheet);z-index:10}
+  .scrim.on{opacity:.55;visibility:visible;transition:opacity var(--t-sheet)}
+  .sheet{position:fixed;left:50%;bottom:0;width:100%;max-width:430px;max-height:92vh;overflow-y:auto;background:var(--card);border:var(--line);border-bottom:0;padding:12px 20px calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,100%);visibility:hidden;transition:transform var(--t-sheet),visibility 0s linear var(--t-sheet);z-index:11}
+  .sheet.on{transform:translate(-50%,0);visibility:visible;transition:transform var(--t-sheet)}
+  .handle{width:40px;height:4px;background:var(--ink);margin:0 auto 16px}
+  .sheet h3{font-size:22px;line-height:30px;font-weight:700;letter-spacing:-.3px}
+  .sheet .desc{margin-top:4px;color:var(--muted);font-weight:500}
+
+  .field{margin-top:16px}
+  input[type=email]{display:block;width:100%;height:var(--h);padding:0 14px;background:#fff;color:var(--ink);border:var(--line);border-radius:0;font:500 15px Pretendard,sans-serif;outline:none;transition:box-shadow var(--t-state)}
+  input[type=email]::placeholder{color:var(--muted);opacity:.8}
+  input[type=email]:focus{box-shadow:var(--shadow)}
+  .invalid input[type=email]{border-color:var(--pink)}
+  .err{display:none;margin-top:4px;font-size:12px;line-height:18px;color:#D6307F;font-weight:700}
+  .invalid .err{display:block}
+
+  fieldset{border:0;margin-top:20px}
+  legend{font-weight:700;padding:0;margin-bottom:6px}
+  legend span,.opt{font-weight:400;font-size:12px;color:var(--muted)}
+  .opts{display:grid;gap:8px}
+  .opt-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:var(--line);background:#fff;cursor:pointer;font-weight:500;transition:background var(--t-state)}
+  .opt-row:has(input:checked){background:var(--yellow)}
+  input[type=radio],input[type=checkbox]{flex:none;appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;border:var(--line);background:#fff;display:grid;place-content:center;cursor:pointer}
+  input[type=radio]{border-radius:50%}
+  input[type=radio]:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--primary)}
+  input[type=checkbox]:checked{background:var(--primary)}
+  input[type=checkbox]:checked::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+  .consent{display:flex;align-items:flex-start;gap:10px;min-height:44px;margin-top:16px;font-size:12px;line-height:18px;font-weight:500;cursor:pointer}
+  .consent input{margin-top:1px}
+  .sheet .btn{margin-top:20px}
+
+  .done{display:none;text-align:center;padding:12px 0 4px}
+  .done p{font-size:18px;line-height:28px;font-weight:700}
+  .sheet.finished .form{display:none}
+  .sheet.finished .done{display:block}
+
+  @media (prefers-reduced-motion:reduce){ .scrim,.sheet,.btn,.opt-row,input{transition:none} }
 </style>
 </head>
 <body>
-<div class="app">
+<main class="page">
+  <!-- 섹션 1. 히어로 -->
+  <div class="band band-hero"><div class="in">
+  <header class="top">
+    <img class="logo px" src="assets/logo.png" alt="이어갈래?" width="128" height="32">
+    <span class="chip">12월 오픈 예정</span>
+  </header>
 
-  <!-- ================= S1 랜딩 ================= -->
-  <section class="screen on" id="s1">
-    <div class="top"><div class="logo" data-brand></div></div>
+  <section>
+    <div class="hero">
+      <img class="mascot px" src="assets/mascot.png" alt="마스코트 삐루" width="150" height="138">
+      <div class="bubble">곧 만나요!</div>
+    </div>
+    <h1>올해 못 본 친구와의 인연,<br>더 <mark class="hl">이어갈래</mark>?</h1>
+    <p class="sub">캘린더 캡처 한 번이면, 겹치는 날 3개를 찾아줘요</p>
+    <button class="btn hero-cta" type="button" data-cta="hero">오픈 알림 받기</button>
+  </section>
+  </div></div>
 
-    <h1 id="headline"></h1>
-    <p class="lead" id="sublead"></p>
-
-    <h2 class="pain-title">이런 적 있지 않으셨나요?</h2>
-    <ul class="pains">
-      <li>"언제 돼?" 물어봤는데 <mark>답이 하나도 안 와요</mark></li>
-      <li>가능한 날을 먼저 안 말해줘서 <mark>하나하나 물어봐야 해요</mark></li>
-      <li>"나 일정표 아직 안 나옴"에서 <mark>일주일째 멈춰 있어요</mark></li>
-      <li>카톡 투표를 올렸는데 <mark>대화에 묻혀서 절반만 했어요</mark></li>
-      <li>"언제 한번 보자"만 하다가 <mark>결국 흐지부지됐어요</mark></li>
+  <!-- 섹션 2. 공감 -->
+  <div class="band band-empathy"><div class="in">
+  <section>
+    <h2>이런 순간, <mark class="hl">아쉽지 않았나요</mark>?</h2>
+    <ul class="chats">
+      <li>연말에 보자고 했는데,<br>언제 되는지 얘기만 한참 오갈 때</li>
+      <li>내 일정 말하고, 친구 일정 듣고,<br>펜으로 되는 날을 하나하나 칠할 때</li>
+      <li>연락이 뜸해지다 결국<br>'다음에 보자'로 끝날 때</li>
     </ul>
-
-    <p class="closing">2026년이 가기 전에,<br>오랜만인 친구들과 진짜 만나요</p>
-
-    <div class="sticky">
-      <button class="btn primary" id="go-s2">약속 잡으러 가기</button>
-    </div>
   </section>
+  </div></div>
 
-  <!-- ================= S2 기능 선택 ================= -->
-  <section class="screen" id="s2">
-    <div class="top"><button class="back" data-back="s1">← 이전</button><div class="logo" data-brand></div></div>
-    <h2>약속 잡을 때<br>뭐가 제일 막막하세요?</h2>
-    <p class="lead">지금 제일 필요한 것 하나만 골라주세요.</p>
-
-    <div class="choices">
-      <button class="choice" data-feature="date">
-        <span class="ic">📅</span>
-        <span><strong>날짜 모으기</strong><small>"언제 돼?"에 답이 안 와도<br>되는 날부터 먼저 정리해줘요</small></span>
-      </button>
-      <button class="choice" data-feature="place">
-        <span class="ic">📍</span>
-        <span><strong>장소 정하기</strong><small>"어디서 볼까?"에서 멈추면<br>다 오기 편한 동네를 찾아줘요</small></span>
-      </button>
-      <button class="choice" data-feature="menu">
-        <span class="ic">🍽</span>
-        <span><strong>메뉴 고르기</strong><small>"아무거나"만 돌고 돌 때<br>후보를 좁혀서 같이 골라줘요</small></span>
-      </button>
+  <!-- 섹션 3. 해결 -->
+  <div class="band band-solution"><div class="in">
+  <section>
+    <div class="sec-head"><h2>이렇게 쓰게 될 거예요</h2><span class="note">화면은 예시예요</span></div>
+    <div class="carousel" id="carousel" tabindex="0" role="region" aria-roledescription="carousel" aria-label="이용 방법 화면 예시">
+      <div class="slide"><img src="assets/phone1.png" alt="초대장 완성 화면: 카톡으로 공유와 링크 복사" width="969" height="2000" loading="lazy"></div>
+      <div class="slide"><img src="assets/phone2.png" alt="월간 달력 캡처를 올리는 화면" width="969" height="2000" loading="lazy"></div>
+      <div class="slide"><img src="assets/phone3.png" alt="겹치는 날 순위 결과 화면" width="969" height="2000" loading="lazy"></div>
     </div>
+    <div class="dots" id="dots">
+      <button class="dot" type="button" aria-label="1번째 화면 보기" aria-current="true"></button>
+      <button class="dot" type="button" aria-label="2번째 화면 보기" aria-current="false"></button>
+      <button class="dot" type="button" aria-label="3번째 화면 보기" aria-current="false"></button>
+    </div>
+    <div class="cap" aria-live="polite"><img class="px" id="cap-icon" src="assets/step1.png" alt="" width="28" height="28"><span id="cap-text">링크를 만들어 단톡방에 공유해요</span></div>
+    <button class="btn cta" type="button" data-cta="solution">오픈 알림 받기</button>
   </section>
+  </div></div>
 
-  <!-- ================= S3 준비 중 ================= -->
-  <section class="screen" id="s3">
-    <div class="top"><button class="back" id="restart">← 처음으로</button><div class="logo" data-brand></div></div>
-    <div class="soon">
-      <div class="big">🛠</div>
-      <h2 id="soon-title">아직 준비 중이에요!</h2>
-      <p class="lead" id="soon-desc">눌러주셔서 고마워요. <span data-brand-sentence>저희는</span> 지금 서비스를 만드는 중이고,<br><b>12월 초에 오픈</b>하면 가장 먼저 알려드릴게요.</p>
+  <!-- 섹션 4. 마무리 -->
+  <div class="band band-closing"><div class="in">
+  <section>
+    <h2>12월에 오픈하면, 먼저 알려드려요</h2>
+    <p class="sub">이메일만 남겨두면 돼요</p>
+    <button class="btn light cta" type="button" data-cta="closing">오픈 알림 받기</button>
+  </section>
+  <footer class="foot">이어갈래? · 12월 오픈 예정</footer>
+  </div></div>
+</main>
+
+<!-- 바텀시트 -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="handle"></div>
+
+  <form class="form" id="form" novalidate>
+    <h3 id="sheet-title">12월 중에 오픈해요</h3>
+    <p class="desc">오픈하면 가장 먼저 알려줄게요</p>
+
+    <div class="field" id="f-email">
+      <input type="email" id="email" name="email" inputmode="email" autocomplete="email" placeholder="이메일 주소" aria-label="이메일 주소" aria-describedby="email-err">
+      <p class="err" id="email-err" role="alert">이메일 주소를 확인해 주세요</p>
     </div>
 
-    <form class="box" id="alert-form">
+    <fieldset>
+      <legend>친구 약속에 내 캘린더를 캡처해서 올리는 건 어때요? <span>(선택)</span></legend>
+      <div class="opts">
+        <label class="opt-row"><input type="radio" name="capture" value="괜찮아요">괜찮아요</label>
+        <label class="opt-row"><input type="radio" name="capture" value="부담돼요">부담돼요</label>
+        <label class="opt-row"><input type="radio" name="capture" value="링크로 직접 고르는 게 나아요">링크로 직접 고르는 게 나아요</label>
+      </div>
+    </fieldset>
 
-      <label class="f" style="margin-top:0" for="a-who">누구와 만나려고 하셨어요? <span style="font-weight:400;color:var(--sub)">(선택)</span></label>
-      <input type="text" id="a-who" name="who" maxlength="60" placeholder="예: 1년 만에 보는 과 동기들">
+    <div id="f-agree">
+      <label class="consent"><input type="checkbox" id="agree" required><span>오픈 안내 메일을 보내는 데에만 이메일을 쓰고, 안내 후 삭제해요.</span></label>
+      <p class="err" id="agree-err" role="alert">체크해 주세요</p>
+    </div>
 
-      <label class="f" for="a-email">오픈 알림 받을 이메일 <span style="font-weight:400;color:var(--sub)">(선택)</span></label>
-      <input type="email" id="a-email" name="email" placeholder="you@example.com">
+    <button class="btn" type="submit" id="submit">알림 신청하기</button>
+  </form>
 
-      <label class="consent">
-        <input type="checkbox" id="a-agree" name="agree" value="yes">
-        <span>[선택] 오픈 알림 발송을 위해 이메일을 수집하고, 알림 발송 후 또는 2026년 12월 31일까지 보관 후 파기하는 데 동의해요. 동의하지 않아도 답변은 보낼 수 있어요.</span>
-      </label>
-
-      <button class="btn primary" type="submit" style="margin-top:16px">보내기</button>
-    </form>
-    <div class="done" id="done">🙌 고마워요!<br>더 좋은 약속 도구로 돌아올게요.</div>
-    <button class="btn ghost" id="restart2" type="button">처음 화면으로</button>
-
-    <p class="foot"><span data-brand-foot></span>경희대학교 UX/HCI 학회 KHUX 프로젝트 Team A</p>
-  </section>
-
+  <div class="done" id="done">
+    <p>신청 완료!<br>오픈하면 알려줄게요</p>
+    <button class="btn light" type="button" id="close">닫기</button>
+  </div>
 </div>
 
 <script>
 (function(){
-  // ---------- 서비스 이름 ----------
-  var BRAND = (window.BRAND || "").trim();
-  document.querySelectorAll("[data-brand]").forEach(function(el){ el.textContent = BRAND; });
-  document.querySelectorAll("[data-brand-foot]").forEach(function(el){ el.textContent = BRAND ? BRAND + " · " : ""; });
-  if (BRAND) document.title = BRAND + " · " + document.title;
+  var $ = function(id){ return document.getElementById(id); };
+  var sheet = $("sheet"), scrim = $("scrim"), form = $("form");
+  var lastFocus = null;
 
-  // ---------- A/B 메시지 (광고 URL의 utm_content=a / b) ----------
-  var params = new URLSearchParams(location.search);
-  var raw = (params.get("utm_content") || "").toLowerCase();
-  var variant = raw === "b" ? "b" : raw === "a" ? "a" : "direct";
-  var source = params.get("utm_source") || "direct";
-
-  var COPY = {
-    a: { h: "단톡방 <em>'언제 돼?'</em>에서<br>멈춘 약속,", s: "답한 사람만으로 날짜 잡아요.<br>링크 하나 던지면, 나머지는 저희가 정리할게요." },
-    b: { h: "올해 가기 전에<br><em>보자</em> 💌", s: "오랜만인 친구들에게 초대장 보내기.<br>링크 하나로 다 같이 되는 날을 찾아드려요." }
-  };
-  var c = COPY[variant === "b" ? "b" : "a"];  // direct 유입은 A 문구로 보여주고 variant는 direct로 기록
-  document.getElementById("headline").innerHTML = c.h;
-  document.getElementById("sublead").innerHTML = c.s;
-
-  // ---------- 이벤트 기록 ----------
-  var state = { feature: "" };
-  function track(name, extra){
-    var p = Object.assign({ variant: variant, source: source }, extra || {});
-    if (window.gtag) gtag("event", name, p);
-    console.log("[track]", name, p);
+  function openSheet(){
+    lastFocus = document.activeElement;
+    scrim.classList.add("on"); sheet.classList.add("on");
+    document.body.classList.add("lock");
+    setTimeout(function(){ $("email").focus({preventScroll:true}); }, 220);
   }
-  track("view_landing");
-
-  // ---------- 화면 이동 ----------
-  function render(id){
-    document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("on"); });
-    document.getElementById(id).classList.add("on");
-    window.scrollTo(0,0);
-  }
-  function show(id){ render(id); try{ history.pushState({s:id}, ""); }catch(e){} }
-  try{ history.replaceState({s:"s1"}, ""); }catch(e){}
-  // 휴대폰·브라우저의 뒤로가기 버튼도 이전 화면으로 이동
-  window.addEventListener("popstate", function(e){ render((e.state && e.state.s) || "s1"); });
-  document.querySelectorAll("[data-back]").forEach(function(b){
-    b.addEventListener("click", function(){ history.length > 1 ? history.back() : render(b.getAttribute("data-back")); });
-  });
-  var DEFAULT_DESC = document.getElementById("soon-desc").innerHTML;
-  function resetSoon(){
-    document.getElementById("soon-title").textContent = "아직 준비 중이에요!";
-    document.getElementById("soon-desc").innerHTML = DEFAULT_DESC;
-  }
-  function restart(){
-    document.getElementById("alert-form").reset();
-    document.getElementById("alert-form").style.display = "";
-    document.getElementById("done").style.display = "none";
-    resetSoon();
-    show("s1");
+  function closeSheet(){
+    scrim.classList.remove("on"); sheet.classList.remove("on");
+    document.body.classList.remove("lock");
+    if (lastFocus) lastFocus.focus();
   }
 
-  // S1 → S2
-  document.getElementById("go-s2").addEventListener("click", function(){
-    track("click_start");
-    show("s2");
-  });
-
-  // S2 기능 선택 → 3개 모두 바로 준비 중 화면(S3)으로
-  var SOON = {
-    date:  ["날짜 모으기는 준비 중이에요!", "다들 되는 날을 모아 best 날짜로 정리해주는 기능을 만들고 있어요.<br><b>12월 초 오픈</b> 때 알려드릴게요."],
-    place: ["장소 추천은 준비 중이에요!", "다 같이 오기 편한 동네를 찾아주는 기능을 만들고 있어요.<br><b>12월 초 오픈</b> 때 알려드릴게요."],
-    menu:  ["메뉴 고르기는 준비 중이에요!", "'아무거나' 없이 정하는 기능을 만들고 있어요.<br><b>12월 초 오픈</b> 때 알려드릴게요."]
-  };
-  document.querySelectorAll("[data-feature]").forEach(function(b){
+  document.querySelectorAll("[data-cta]").forEach(function(b){
     b.addEventListener("click", function(){
-      state.feature = b.getAttribute("data-feature");
-      track("select_feature", { feature: state.feature });
-      document.getElementById("soon-title").textContent = SOON[state.feature][0];
-      document.getElementById("soon-desc").innerHTML = SOON[state.feature][1];
-      show("s3");
+      track("cta_click", { location: b.getAttribute("data-cta") });
+      openSheet();
     });
   });
+  scrim.addEventListener("click", closeSheet);
+  $("close").addEventListener("click", closeSheet);
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && sheet.classList.contains("on")) closeSheet(); });
 
-  document.getElementById("restart").addEventListener("click", restart);
-  document.getElementById("restart2").addEventListener("click", restart);
+  // 해결 섹션 캐러셀: 스와이프/도트 클릭 → 캡션 동기화 (이벤트 전송 없음)
+  (function(){
+    var track = $("carousel"), slides = track.querySelectorAll(".slide"), dots = document.querySelectorAll(".dot");
+    var CAPS = ["링크를 만들어 단톡방에 공유해요", "친구들은 캘린더 캡처만 올려요", "70%가 모이면 겹치는 날 3개를 알려줘요"];
+    function setActive(i){
+      dots.forEach(function(d, k){ d.setAttribute("aria-current", k === i ? "true" : "false"); });
+      $("cap-text").textContent = CAPS[i];
+      $("cap-icon").src = "assets/step" + (i + 1) + ".png";
+    }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function(entries){
+        entries.forEach(function(en){ if (en.isIntersecting) setActive(Array.prototype.indexOf.call(slides, en.target)); });
+      }, { root: track, threshold: 0.6 });
+      slides.forEach(function(s){ io.observe(s); });
+    }
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    dots.forEach(function(d, i){
+      d.addEventListener("click", function(){
+        var s = slides[i];
+        track.scrollTo({ left: s.offsetLeft - (track.clientWidth - s.clientWidth) / 2, behavior: reduce ? "auto" : "smooth" });
+      });
+    });
+  })();
 
-  // S3 알림 신청 + 한 줄 답변
-  var form = document.getElementById("alert-form");
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  $("email").addEventListener("input", function(){ $("f-email").classList.remove("invalid"); });
+  $("agree").addEventListener("change", function(){ $("f-agree").classList.remove("invalid"); });
+
+  var sending = false;
   form.addEventListener("submit", function(e){
     e.preventDefault();
-    var email = document.getElementById("a-email").value.trim();
-    var who = document.getElementById("a-who").value.trim();
-    var agree = document.getElementById("a-agree").checked;
-    if (!email && !who){ alert("둘 중 하나는 적어주세요!"); return; }
-    if (email && !agree){ alert("이메일로 알림을 받으려면 수집 동의에 체크해 주세요."); return; }
-    if (!agree) document.getElementById("a-email").value = "";
+    if (sending) return;
+    var email = $("email").value.trim();
+    var okEmail = EMAIL_RE.test(email), okAgree = $("agree").checked;
+    $("f-email").classList.toggle("invalid", !okEmail);
+    $("f-agree").classList.toggle("invalid", !okAgree);
+    if (!okEmail) { $("email").focus(); return; }
+    if (!okAgree) { $("agree").focus(); return; }
+    sending = true; $("submit").disabled = true;
 
-    if (email && agree) track("signup_alert", { feature: state.feature });
-    if (who) track("submit_comment", { feature: state.feature });
+    var checked = form.querySelector("input[name=capture]:checked");
+    var capture = checked ? checked.value : "";
+
+    // GA4에는 이메일을 보내지 않음 (variant + utm만)
+    track("sheet_submit");
 
     var G = window.GOOGLE_FORM || {}, E = G.entry || {};
-    var vals = { who: who, email: (email && agree) ? email : "", variant: variant, feature: state.feature || "none", source: source };
+    var vals = { email: email, capture: capture, variant: UTM.variant, source: UTM.source, medium: UTM.medium, campaign: UTM.campaign };
     var body = new URLSearchParams();
-    Object.keys(vals).forEach(function(k){ if (E[k]) body.append(E[k], vals[k]); });
+    Object.keys(vals).forEach(function(k){ if (E[k] && E[k].indexOf("TODO") < 0) body.append(E[k], vals[k]); });
 
-    var send = G.action
+    var ready = G.action && G.action.indexOf("TODO") < 0;
+    var send = ready
       ? fetch(G.action, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() })
       : Promise.resolve();
-    send.catch(function(){}).finally(function(){
-        form.style.display = "none";
-        document.getElementById("done").style.display = "block";
-      });
+    if (!ready) console.warn("[form] 구글 폼 TODO 미설정 — 전송 생략 (GA4 이벤트만 기록)");
+    send.catch(function(){}).then(function(){
+      sheet.classList.add("finished");
+      sending = false;
+    });
   });
 })();
 </script>
